@@ -1,0 +1,98 @@
+### Configuration
+@host = http://localhost:3000
+@token =
+@leadId =
+
+// Set the base URL for all requests
+@baseUrl = {{host}}/api
+
+---
+
+### 1. Employee Registration (Counselor)
+// POST /api/employees/register - Create a new counselor account.
+POST {{baseUrl}}/employees/register
+Content-Type: application/json
+
+{
+  "name": "Alex Admin",
+  "email": "alex@crm.com",
+  "password": "strongPassword123"
+}
+
+### 2. Employee Login (Counselor)
+// POST /api/employees/login - Log in and capture the JWT token for subsequent requests.
+POST {{baseUrl}}/employees/login
+Content-Type: application/json
+
+{
+  "email": "alex@crm.com",
+  "password": "strongPassword123"
+}
+
+// VS Code REST Client: captures the token from the response and stores it in the @token variable
+> {%
+  client.global.set("employee_token", response.body.token);
+%}
+
+---
+
+### 3. Public Enquiry Submission (Unauthenticated)
+// POST /api/enquiries/public - Submit a new lead.
+POST {{baseUrl}}/enquiries/public
+Content-Type: application/json
+
+{
+  "name": "Lead A Smith",
+  "email": "smith@prospect.com",
+  "courseInterest": "Web Development"
+}
+
+### 4. Public Enquiry Submission (Unauthenticated)
+// POST /api/enquiries/public - Submit a second lead.
+POST {{baseUrl}}/enquiries/public
+Content-Type: application/json
+
+{
+  "name": "Lead B Jones",
+  "email": "jones@prospect.com",
+  "courseInterest": "Cloud Computing"
+}
+
+---
+
+### 5. Fetch Unclaimed Leads (Protected)
+// GET /api/enquiries/public - Fetch leads where claimed=false. Requires JWT.
+GET {{baseUrl}}/enquiries/public
+Authorization: Bearer {{token}}
+
+// VS Code REST Client: captures the ID of the first unclaimed lead for claiming later.
+> {%
+  client.global.set("claimed_lead_id", response.body[0].id);
+%}
+
+---
+
+### 6. Claim a Lead (Protected)
+// PATCH /api/enquiries/:id/claim - Claim the lead ID captured in the previous step.
+PATCH {{baseUrl}}/enquiries/{{leadId}}/claim
+Authorization: Bearer {{token}}
+
+---
+
+### 7. Claim Conflict Test (Critical Business Logic)
+// PATCH /api/enquiries/:id/claim - Attempt to claim the same lead again. Should return 409 Conflict.
+PATCH {{baseUrl}}/enquiries/{{leadId}}/claim
+Authorization: Bearer {{token}}
+
+---
+
+### 8. Fetch Claimed Leads (Protected)
+// GET /api/enquiries/private - Fetch leads claimed by the logged-in counselor (Alex Admin).
+GET {{baseUrl}}/enquiries/private
+Authorization: Bearer {{token}}
+
+---
+
+### 9. Test Security/Auth Failure (Unprotected Attempt)
+// GET /api/enquiries/public - Attempt to access a protected route without a token. Should return 401 Unauthorized.
+GET {{baseUrl}}/enquiries/public
